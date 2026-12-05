@@ -78,13 +78,7 @@ public class AccountController : Controller
             await _auditService.LogAsync("User_Register", "ApplicationUser", user.Id, user.Id, user.Email, 
                 null, $"New user: {user.Email}", HttpContext.Connection.RemoteIpAddress?.ToString());
 
-            // Generate email confirmation token
-            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            var confirmationLink = Url.Action("ConfirmEmail", "Account", 
-                new { userId = user.Id, token }, Request.Scheme);
-
-            await _emailSender.SendEmailAsync(user.Email!, "Potwierdź swoje konto - Oaza dla Autyzmu", 
-                $"Kliknij w link, aby potwierdzić swoje konto: <a href='{confirmationLink}'>Potwierdź email</a>");
+            await SendEmailConfirmationAsync(user);
 
             TempData["Message"] = "Rejestracja zakończona pomyślnie! Sprawdź swoją skrzynkę email, aby potwierdzić konto.";
             return RedirectToAction("Login");
@@ -141,8 +135,14 @@ public class AccountController : Controller
         {
             await _auditService.LogAsync("User_Login_LockedOut", "ApplicationUser", null, null, email, 
                 null, "Account locked out", HttpContext.Connection.RemoteIpAddress?.ToString());
-            
+
             ModelState.AddModelError("", "Konto zostało zablokowane z powodu zbyt wielu nieudanych prób logowania. Spróbuj ponownie później.");
+            return View();
+        }
+
+        if (result.IsNotAllowed)
+        {
+            ModelState.AddModelError("", "Potwierdź adres e-mail, korzystając z linku wysłanego po rejestracji.");
             return View();
         }
 
@@ -203,6 +203,23 @@ public class AccountController : Controller
         return RedirectToAction("Index", "Home");
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendConfirmation(string email)
+    {
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            var user = await _userManager.FindByEmailAsync(email);
+            if (user != null && !await _userManager.IsEmailConfirmedAsync(user))
+            {
+                await SendEmailConfirmationAsync(user);
+            }
+        }
+
+        TempData["Message"] = "Jeśli konto wymaga potwierdzenia, wysłaliśmy link na podany adres.";
+        return RedirectToAction(nameof(Login));
+    }
+
     [HttpGet]
     public async Task<IActionResult> ConfirmEmail(int userId, string token)
     {
@@ -222,6 +239,24 @@ public class AccountController : Controller
 
         ViewBag.ErrorMessage = "Nie udało się potwierdzić emaila.";
         return View();
+    }
+
+    private async Task SendEmailConfirmationAsync(ApplicationUser user)
+    {
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var confirmationPath = Url.Action("ConfirmEmail", "Account", new { userId = user.Id, token });
+        var publicBaseUrl = _configuration["Application:PublicBaseUrl"];
+
+        if (string.IsNullOrWhiteSpace(confirmationPath)
+            || !Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicUri)
+            || publicUri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidOperationException("Set Application:PublicBaseUrl to the application's public HTTPS URL.");
+        }
+
+        var confirmationLink = new Uri(publicUri, confirmationPath).AbsoluteUri;
+        await _emailSender.SendEmailAsync(user.Email!, "Potwierdź swoje konto - Oaza dla Autyzmu",
+            $"Kliknij w link, aby potwierdzić swoje konto: <a href='{confirmationLink}'>Potwierdź email</a>");
     }
 
     [HttpGet]

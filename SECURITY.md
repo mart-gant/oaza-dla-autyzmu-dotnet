@@ -242,15 +242,18 @@
 
 ---
 
-## 🔧 Konfiguracja (appsettings.json)
+## 🔧 Konfiguracja
+
+Ustaw `Application:PublicBaseUrl` na publiczny adres HTTPS witryny; linki potwierdzające są generowane z tej konfiguracji, nie z nagłówka Host. Ustaw `EmailSettings:SmtpServer`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `SenderEmail` i `SenderName` przez User Secrets, zmienne środowiskowe lub Azure Key Vault. Dla Gmaila użyj hasła aplikacji. Nie commituj danych uwierzytelniających ani kluczy reCAPTCHA.
 
 ```json
 {
   "EmailSettings": {
-    "SmtpHost": "smtp.gmail.com",
+    "SmtpServer": "smtp.gmail.com",
     "SmtpPort": "587",
+    "SmtpUsername": "",
+    "SmtpPassword": "",
     "SenderEmail": "",
-    "SenderPassword": "",
     "SenderName": "Oaza dla Autyzmu"
   },
   "RecaptchaSettings": {
@@ -269,15 +272,15 @@
 ### ⚙️ Wymagana konfiguracja przed produkcją:
 
 1. **Email (SMTP):**
-   - Wpisz prawidłowy `SenderEmail` i `SenderPassword`
-   - Dla Gmail: włącz "App Passwords" w ustawieniach Google
+   - Ustaw prawidłowe `SmtpServer`, `SmtpPort`, `SmtpUsername`, `SmtpPassword` i `SenderEmail` poza repozytorium
+   - Dla Gmail: włącz hasła aplikacji; rejestracja nie zgłosi sukcesu wysyłki, jeśli SMTP zawiedzie
 
 2. **reCAPTCHA:**
    - Zarejestruj domenę w [Google reCAPTCHA Console](https://www.google.com/recaptcha/admin)
-   - Skopiuj `SiteKey` i `SecretKey` do appsettings.json
+   - Skonfiguruj `RecaptchaSettings:SiteKey` i `RecaptchaSettings:SecretKey` bez commitowania sekretu
 
 3. **Email Confirmation:**
-   - Zmień `RequireConfirmedEmail = true` w Program.cs
+   - Wymaganie potwierdzenia jest włączone; nowa rejestracja wysyła link, a logowanie jest blokowane do jego użycia
 
 4. **HTTPS:**
    - Wygeneruj certyfikat: `dotnet dev-certs https --trust`

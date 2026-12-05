@@ -23,35 +23,36 @@ public class EmailSender : IEmailSender
         var senderPassword = _configuration["EmailSettings:SmtpPassword"];
         var senderName = _configuration["EmailSettings:SenderName"];
 
-        if (string.IsNullOrEmpty(smtpHost) || string.IsNullOrEmpty(senderEmail))
+        if (string.IsNullOrWhiteSpace(smtpHost) || string.IsNullOrWhiteSpace(senderEmail))
         {
-            _logger.LogWarning("Email settings not configured. Email not sent to {Email}", email);
-            return;
+            throw new InvalidOperationException("Email delivery is not configured. Set EmailSettings:SmtpServer and EmailSettings:SenderEmail.");
         }
 
-        try
+        if (string.IsNullOrWhiteSpace(smtpUsername) != string.IsNullOrWhiteSpace(senderPassword))
         {
-            using var smtpClient = new SmtpClient(smtpHost, smtpPort)
-            {
-                EnableSsl = true,
-                Credentials = new NetworkCredential(smtpUsername, senderPassword)
-            };
-
-            var mailMessage = new MailMessage
-            {
-                From = new MailAddress(senderEmail, senderName),
-                Subject = subject,
-                Body = htmlMessage,
-                IsBodyHtml = true
-            };
-            mailMessage.To.Add(email);
-
-            await smtpClient.SendMailAsync(mailMessage);
-            _logger.LogInformation("Email sent successfully to {Email}", email);
+            throw new InvalidOperationException("Configure both EmailSettings:SmtpUsername and EmailSettings:SmtpPassword, or leave both empty for an unauthenticated relay.");
         }
-        catch (Exception ex)
+
+        using var smtpClient = new SmtpClient(smtpHost, smtpPort)
         {
-            _logger.LogError(ex, "Failed to send email to {Email}", email);
+            EnableSsl = true
+        };
+
+        if (!string.IsNullOrWhiteSpace(smtpUsername))
+        {
+            smtpClient.Credentials = new NetworkCredential(smtpUsername, senderPassword);
         }
+
+        using var mailMessage = new MailMessage
+        {
+            From = new MailAddress(senderEmail, senderName),
+            Subject = subject,
+            Body = htmlMessage,
+            IsBodyHtml = true
+        };
+        mailMessage.To.Add(email);
+
+        await smtpClient.SendMailAsync(mailMessage);
+        _logger.LogInformation("Email sent successfully to {Email}", email);
     }
 }

@@ -19,17 +19,23 @@ public class IdentityApiController : ControllerBase
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly IOptionsMonitor<BearerTokenOptions> _bearerTokenOptions;
     private readonly IAuditService _auditService;
+    private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
 
     public IdentityApiController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         IOptionsMonitor<BearerTokenOptions> bearerTokenOptions,
-        IAuditService auditService)
+        IAuditService auditService,
+        IEmailSender emailSender,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _bearerTokenOptions = bearerTokenOptions;
         _auditService = auditService;
+        _emailSender = emailSender;
+        _configuration = configuration;
     }
 
     /// <summary>
@@ -65,8 +71,9 @@ public class IdentityApiController : ControllerBase
         {
             await _auditService.LogAsync("User_Register_Api", "ApplicationUser", user.Id, user.Id, user.Email, 
                 null, $"New mobile API user registered: {user.Email}", HttpContext.Connection.RemoteIpAddress?.ToString());
+            await SendEmailConfirmationAsync(user);
 
-            return Ok(new { message = "Rejestracja zakończona pomyślnie. Możesz się teraz zalogować." });
+            return Ok(new { message = "Rejestracja zakończona pomyślnie. Sprawdź pocztę i potwierdź adres e-mail przed zalogowaniem." });
         }
 
         var errors = result.Errors.Select(e => e.Description).ToList();
@@ -91,6 +98,12 @@ public class IdentityApiController : ControllerBase
         }
 
         var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+
+        if (result.IsNotAllowed)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                new { message = "Potwierdź adres e-mail, korzystając z linku wysłanego po rejestracji." });
+        }
 
         if (result.Succeeded)
         {
@@ -117,6 +130,26 @@ public class IdentityApiController : ControllerBase
         }
 
         return Unauthorized(new { message = "Nieprawidłowy email lub hasło." });
+    }
+
+    /// <summary>
+    /// Ponowne wysłanie linku potwierdzającego adres e-mail
+    /// </summary>
+    [HttpPost("resend-confirmation")]
+    public async Task<IActionResult> ResendConfirmation([FromBody] ResendConfirmationApiRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Email))
+        {
+            return BadRequest(new { message = "Email jest wymagany." });
+        }
+
+        var user = await _userManager.FindByEmailAsync(request.Email);
+        if (user != null && !await _userManager.IsEmailConfirmedAsync(user))
+        {
+            await SendEmailConfirmationAsync(user);
+        }
+
+        return Ok(new { message = "Jeśli konto wymaga potwierdzenia, wysłaliśmy link na podany adres." });
     }
 
     /// <summary>
@@ -284,6 +317,24 @@ public class IdentityApiController : ControllerBase
         var redirectUrlWithTokens = $"{mobileRedirectUri}?accessToken={Uri.EscapeDataString(accessToken)}&refreshToken={Uri.EscapeDataString(refreshToken)}";
         return Redirect(redirectUrlWithTokens);
     }
+
+    private async Task SendEmailConfirmationAsync(ApplicationUser user)
+    {
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var confirmationPath = Url.Action("ConfirmEmail", "Account", new { userId = user.Id, token });
+        var publicBaseUrl = _configuration["Application:PublicBaseUrl"];
+
+        if (string.IsNullOrWhiteSpace(confirmationPath)
+            || !Uri.TryCreate(publicBaseUrl, UriKind.Absolute, out var publicUri)
+            || publicUri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidOperationException("Set Application:PublicBaseUrl to the application's public HTTPS URL.");
+        }
+
+        var confirmationLink = new Uri(publicUri, confirmationPath).AbsoluteUri;
+        await _emailSender.SendEmailAsync(user.Email!, "Potwierdź swoje konto - Oaza dla Autyzmu",
+            $"Kliknij w link, aby potwierdzić swoje konto: <a href='{confirmationLink}'>Potwierdź email</a>");
+    }
 }
 
 public class RegisterApiRequest
@@ -298,6 +349,11 @@ public class LoginApiRequest
 {
     public string Email { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+}
+
+public class ResendConfirmationApiRequest
+{
+    public string Email { get; set; } = string.Empty;
 }
 
 public class RefreshApiRequest

@@ -63,11 +63,32 @@ public class ApiService
 
             if (response.IsSuccessStatusCode)
             {
-                return ApiResponse<bool>.SuccessResult(true);
+                var result = await response.Content.ReadFromJsonAsync<ApiMessageResponse>();
+                return ApiResponse<bool>.SuccessResult(true, result?.Message ?? "Sprawdź pocztę i potwierdź adres e-mail przed zalogowaniem.");
             }
 
             var errorData = await response.Content.ReadFromJsonAsync<ErrorResponse>();
             return ApiResponse<bool>.ErrorResult(errorData?.Message ?? "Rejestracja nie powiodła się.");
+        }
+        catch (Exception ex)
+        {
+            return ApiResponse<bool>.ErrorResult($"Błąd połączenia: {ex.Message}");
+        }
+    }
+
+    public async Task<ApiResponse<bool>> ResendConfirmationAsync(string email)
+    {
+        try
+        {
+            var response = await _httpClient.PostAsJsonAsync("api/v1/auth/resend-confirmation", new { email });
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorData = await response.Content.ReadFromJsonAsync<ErrorResponse>();
+                return ApiResponse<bool>.ErrorResult(errorData?.Message ?? "Nie udało się wysłać linku potwierdzającego.");
+            }
+
+            var result = await response.Content.ReadFromJsonAsync<ApiMessageResponse>();
+            return ApiResponse<bool>.SuccessResult(true, result?.Message ?? "Jeśli konto wymaga potwierdzenia, wysłaliśmy link na podany adres.");
         }
         catch (Exception ex)
         {
@@ -535,8 +556,13 @@ public class ApiResponse<T>
     public T? Data { get; set; }
     public string Message { get; set; } = string.Empty;
 
-    public static ApiResponse<T> SuccessResult(T data) => new() { IsSuccess = true, Data = data };
+    public static ApiResponse<T> SuccessResult(T data, string message = "") => new() { IsSuccess = true, Data = data, Message = message };
     public static ApiResponse<T> ErrorResult(string msg) => new() { IsSuccess = false, Message = msg };
+}
+
+public class ApiMessageResponse
+{
+    public string Message { get; set; } = string.Empty;
 }
 
 public class TokenResponse

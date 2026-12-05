@@ -63,22 +63,13 @@ API Docs: `https://localhost:7115/api/docs`
 
 ## ⚙️ Konfiguracja
 
-### appsettings.json
+### Ustawienia e-mail i rejestracji
 
-```json
-{
-  "EmailSettings": {
-    "SmtpServer": "smtp.gmail.com",
-    "SmtpPort": 587,
-    "SenderEmail": "your-email@gmail.com",
-    "SenderPassword": "your-app-password"
-  },
-  "RecaptchaSettings": {
-    "SiteKey": "your-recaptcha-site-key",
-    "SecretKey": "your-recaptcha-secret-key"
-  }
-}
-```
+Ustaw `Application:PublicBaseUrl` na publiczny adres HTTPS witryny (np. `https://example.com`; lokalnie domyślnie `https://localhost:7115`). Linki potwierdzające są budowane z tej wartości, a nie z nagłówka Host żądania.
+
+Skonfiguruj `EmailSettings:SmtpServer`, `SmtpPort`, `SmtpUsername`, `SmtpPassword`, `SenderEmail` i `SenderName`. Dla Gmaila użyj adresu konta jako nazwy użytkownika oraz hasła aplikacji. Nie zapisuj haseł ani kluczy reCAPTCHA w repozytorium — ustaw je przez User Secrets, zmienne środowiskowe lub Azure Key Vault (np. `EmailSettings__SmtpPassword`).
+
+Rejestracja przez stronę wymaga również prawidłowych `RecaptchaSettings:SiteKey` i `RecaptchaSettings:SecretKey`. Po rejestracji użytkownik musi potwierdzić adres e-mail; link można ponownie wysłać z formularza logowania lub przez `POST /api/v1/auth/resend-confirmation`.
 
 ### Test Users (seeded)
 - **Admin**: admin@oaza.pl / Admin123!

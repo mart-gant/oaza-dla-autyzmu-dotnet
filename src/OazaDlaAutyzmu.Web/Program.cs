@@ -53,8 +53,8 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
     options.Password.RequiredLength = 8;
     
     // Email confirmation
-    options.SignIn.RequireConfirmedEmail = false; // Set to true in production
-    
+    options.SignIn.RequireConfirmedEmail = true;
+
     // Account lockout settings
     options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
     options.Lockout.MaxFailedAccessAttempts = 5;
