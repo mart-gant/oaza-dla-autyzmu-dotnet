@@ -31,19 +31,9 @@ public static class MauiProgram
 
         string backendUrl = Preferences.Default.Get("BackendUrl", defaultUrl);
 
-        builder.Services.AddScoped(sp => 
+        builder.Services.AddScoped(sp => new HttpClient
         {
-            var handler = new HttpClientHandler();
-            
-            // Bypass SSL certificate validation in development (necessary for localhost self-signed certs)
-            #if DEBUG
-            handler.ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true;
-            #endif
-
-            return new HttpClient(handler)
-            {
-                BaseAddress = new Uri(backendUrl)
-            };
+            BaseAddress = new Uri(backendUrl)
         });
 
         // Register ApiService
