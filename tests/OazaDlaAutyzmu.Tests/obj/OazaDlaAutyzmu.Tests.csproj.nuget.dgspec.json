@@ -1289,6 +1289,16 @@
               "version": "[5.0.0, )",
               "versionCentrallyManaged": true
             },
+            "AspNetCoreRateLimit.Redis": {
+              "target": "Package",
+              "version": "[2.0.0, )",
+              "versionCentrallyManaged": true
+            },
+            "Azure.Identity": {
+              "target": "Package",
+              "version": "[1.14.0, )",
+              "versionCentrallyManaged": true
+            },
             "FluentValidation.AspNetCore": {
               "target": "Package",
               "version": "[11.3.1, )",
@@ -1317,6 +1327,11 @@
             "Microsoft.AspNetCore.Identity.EntityFrameworkCore": {
               "target": "Package",
               "version": "[10.0.2, )",
+              "versionCentrallyManaged": true
+            },
+            "Microsoft.Azure.StackExchangeRedis": {
+              "target": "Package",
+              "version": "[3.3.0, )",
               "versionCentrallyManaged": true
             },
             "Microsoft.EntityFrameworkCore.Design": {
@@ -1369,6 +1384,11 @@
               "version": "[4.10.0, )",
               "versionCentrallyManaged": true
             },
+            "StackExchange.Redis": {
+              "target": "Package",
+              "version": "[2.9.32, )",
+              "versionCentrallyManaged": true
+            },
             "Swashbuckle.AspNetCore": {
               "target": "Package",
               "version": "[10.1.0, )",
@@ -1394,7 +1414,9 @@
           },
           "centralPackageVersions": {
             "AspNetCoreRateLimit": "5.0.0",
+            "AspNetCoreRateLimit.Redis": "2.0.0",
             "AutoMapper": "15.1.4",
+            "Azure.Identity": "1.14.0",
             "coverlet.collector": "6.0.4",
             "FluentAssertions": "6.12.0",
             "FluentValidation": "11.3.1",
@@ -1406,6 +1428,7 @@
             "Microsoft.AspNetCore.Components.WebView.Maui": "10.0.2",
             "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.2",
             "Microsoft.AspNetCore.Mvc.Testing": "10.0.0",
+            "Microsoft.Azure.StackExchangeRedis": "3.3.0",
             "Microsoft.EntityFrameworkCore": "10.0.2",
             "Microsoft.EntityFrameworkCore.Design": "10.0.2",
             "Microsoft.EntityFrameworkCore.InMemory": "10.0.2",
@@ -1426,6 +1449,7 @@
             "Sentry.AspNetCore": "4.10.0",
             "SixLabors.ImageSharp": "3.2.0",
             "SQLitePCLRaw.bundle_e_sqlite3": "2.1.13",
+            "StackExchange.Redis": "2.9.32",
             "Swashbuckle.AspNetCore": "10.1.0",
             "System.Security.Cryptography.Pkcs": "9.0.23",
             "System.Security.Cryptography.Xml": "9.0.23",
@@ -1980,7 +2004,9 @@
           },
           "centralPackageVersions": {
             "AspNetCoreRateLimit": "5.0.0",
+            "AspNetCoreRateLimit.Redis": "2.0.0",
             "AutoMapper": "15.1.4",
+            "Azure.Identity": "1.14.0",
             "coverlet.collector": "6.0.4",
             "FluentAssertions": "6.12.0",
             "FluentValidation": "11.3.1",
@@ -1992,6 +2018,7 @@
             "Microsoft.AspNetCore.Components.WebView.Maui": "10.0.2",
             "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "10.0.2",
             "Microsoft.AspNetCore.Mvc.Testing": "10.0.0",
+            "Microsoft.Azure.StackExchangeRedis": "3.3.0",
             "Microsoft.EntityFrameworkCore": "10.0.2",
             "Microsoft.EntityFrameworkCore.Design": "10.0.2",
             "Microsoft.EntityFrameworkCore.InMemory": "10.0.2",
@@ -2012,6 +2039,7 @@
             "Sentry.AspNetCore": "4.10.0",
             "SixLabors.ImageSharp": "3.2.0",
             "SQLitePCLRaw.bundle_e_sqlite3": "2.1.13",
+            "StackExchange.Redis": "2.9.32",
             "Swashbuckle.AspNetCore": "10.1.0",
             "System.Security.Cryptography.Pkcs": "9.0.23",
             "System.Security.Cryptography.Xml": "9.0.23",

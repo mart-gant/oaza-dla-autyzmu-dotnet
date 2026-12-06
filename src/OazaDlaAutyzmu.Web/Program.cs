@@ -8,8 +8,10 @@ using OazaDlaAutyzmu.Infrastructure.Services;
 using OazaDlaAutyzmu.Web.Services;
 using OazaDlaAutyzmu.Web.Middleware;
 using AspNetCoreRateLimit;
+using AspNetCoreRateLimit.Redis;
 using reCAPTCHA.AspNetCore;
 using Sentry;
+using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,12 +37,14 @@ else
         options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 }
 
-// Memory cache for rate limiting
-builder.Services.AddMemoryCache();
-
-// Rate limiting configuration
+// Redis-backed rate limiting configuration
 builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
-builder.Services.AddInMemoryRateLimiting();
+builder.Services.AddSingleton<IConnectionMultiplexer>(provider =>
+{
+    var redisConnection = provider.GetRequiredService<RedisConnectionService>();
+    return redisConnection.GetConnectionMultiplexerAsync().GetAwaiter().GetResult();
+});
+builder.Services.AddRedisRateLimiting();
 builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
 
 // Identity configuration
@@ -119,6 +123,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateFacilityCommand>();
 builder.Services.AddRecaptcha(builder.Configuration.GetSection("RecaptchaSettings"));
 
 // Register services
+builder.Services.AddSingleton<RedisConnectionService>();
 builder.Services.AddScoped<IHtmlSanitizerService, HtmlSanitizerService>();
 builder.Services.AddScoped<IEmailSender, EmailSender>();
 builder.Services.AddScoped<IEmailService, EmailService>();
@@ -133,7 +138,6 @@ builder.Services.AddRazorPages();
 
 // Response caching
 builder.Services.AddResponseCaching();
-builder.Services.AddMemoryCache();
 
 // Response compression
 builder.Services.AddResponseCompression(options =>
